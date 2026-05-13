@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizDaily — Quiz quotidien bilingue</title>
+  <meta name="description" content="Quiz quotidien gratuit en français et en anglais. Science, géographie, histoire, sport et culture générale !"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --accent: #7F77DD; --accent-dark: #534AB7; --accent-light: #EEEDFE;
+      --bg: #f5f5f3; --surface: #ffffff; --surface2: #f1efe8;
+      --text: #1a1a18; --text2: #6b6a65; --text3: #a8a79f;
+      --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+      --radius: 8px; --radius-lg: 12px;
+      --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --green-bg: #EAF3DE; --green-text: #27500A; --green-border: #639922;
+      --red-bg: #FCEBEB; --red-text: #791F1F; --red-border: #A32D2D;
+      --amber: #EF9F27;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a18; --surface: #2c2c2a; --surface2: #232320;
+        --text: #f1efe8; --text2: #a8a79f; --text3: #5f5e5a;
+        --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+        --accent-light: #26215C;
+        --green-bg: #173404; --green-text: #C0DD97; --green-border: #3B6D11;
+        --red-bg: #501313; --red-text: #F7C1C1; --red-border: #A32D2D;
+      }
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 1rem; }
+    .app { width: 100%; max-width: 540px; padding: 1.5rem 0; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .logo { font-size: 22px; font-weight: 700; color: var(--text); }
+    .logo span { color: var(--accent); }
+    .lang-toggle { display: flex; gap: 3px; background: var(--surface2); border-radius: var(--radius); padding: 3px; border: 0.5px solid var(--border); }
+    .lang-btn { padding: 5px 14px; border: none; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; color: var(--text2); font-family: var(--font); transition: all 0.15s; }
+    .lang-btn.active { background: var(--surface); color: var(--text); border: 0.5px solid var(--border2); }
+    .streak-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 10px 14px; margin-bottom: 1.25rem; }
+    .streak-count { font-size: 15px; font-weight: 600; color: var(--text); }
+    .streak-label { font-size: 12px; color: var(--text2); margin-top: 1px; }
+    .progress-wrap { margin-bottom: 1.25rem; }
+    .progress-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+    .progress-bar { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; }
+    .ad-banner { background: var(--surface2); border: 0.5px dashed var(--border2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 1.25rem; text-align: center; min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ad-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 4px; }
+    .ad-content { font-size: 13px; color: var(--text2); }
+    .question-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+    .question-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .category-badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; background: var(--accent-light); color: var(--accent-dark); font-weight: 600; }
+    .difficulty-badge { font-size: 11px; color: var(--text3); }
+    .question-text { font-size: 17px; font-weight: 600; color: var(--text); line-height: 1.5; }
+    .options { display: grid; gap: 8px; margin-top: 1rem; }
+    .option-btn { width: 100%; padding: 11px 14px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-family: var(--font); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: background 0.15s; }
+    .option-btn:hover:not(:disabled) { background: var(--surface2); }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.correct { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+    .option-btn.wrong { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .option-letter { width: 26px; height: 26px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; border: 0.5px solid var(--border); }
+    .feedback { display: none; margin-top: 1rem; padding: 10px 14px; border-radius: var(--radius); font-size: 13px; line-height: 1.5; }
+    .feedback.show { display: flex; align-items: flex-start; gap: 8px; }
+    .feedback.correct-fb { background: var(--green-bg); color: var(--green-text); }
+    .feedback.wrong-fb { background: var(--red-bg); color: var(--red-text); }
+    .next-btn { width: 100%; padding: 13px; border-radius: var(--radius); background: var(--accent); color: white; border: none; font-size: 15px; font-weight: 600; font-family: var(--font); cursor: pointer; margin-top: 1rem; display: none; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+    .next-btn.show { display: flex; }
+    .next-btn:hover { background: var(--accent-dark); }
+    .score-screen { display: none; text-align: center; padding: 2rem 1rem; }
+    .score-screen.show { display: block; }
+    .score-emoji { font-size: 56px; margin-bottom: 1rem; }
+    .score-title { font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .score-num { font-size: 44px; font-weight: 700; color: var(--accent); margin: 1rem 0; }
+    .score-sub { font-size: 14px; color: var(--text2); margin-bottom: 1.5rem; }
+    .score-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .share-btn { padding: 11px 20px; border-radius: var(--radius); background: var(--surface); border: 0.5px solid var(--border2); color: var(--text); font-size: 14px; font-weight: 500; font-family: var(--font); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .share-btn:hover { background: var(--surface2); }
+    .restart-btn { padding: 11px 20px; border-radius: var(--radius); background: var(--accent); border: none; color: white; font-size: 14px; font-weight: 500; font-family: var(--font); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .restart-btn:hover { background: var(--accent-dark); }
+    .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 480px) { .question-text { font-size: 15px; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">Quiz<span>Daily</span> ⚡</div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btn-fr" onclick="setLang('fr')">FR</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+
+  <div class="streak-bar">
+    <span style="font-size:22px;flex-shrink:0">🔥</span>
+    <div style="flex:1">
+      <div class="streak-count" id="streak-count">3 jours de suite</div>
+      <div class="streak-label" id="streak-label">Continue comme ça !</div>
+    </div>
+    <div style="font-size:13px;color:var(--text2)">Score : <strong id="total-score" style="color:var(--accent);font-size:16px">0</strong></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progress-label">Question 1 sur 5</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="ad-banner">
+    <div class="ad-label">Publicité</div>
+    <div class="ad-content" id="ad-text">Votre annonce ici — Google AdSense</div>
+    <!-- Remplace par ton vrai bloc AdSense ici -->
+  </div>
+
+  <div id="question-main">
+    <div class="question-card">
+      <div class="question-meta">
+        <span class="category-badge" id="q-category">Culture générale</span>
+        <span class="difficulty-badge" id="q-difficulty">Moyen</span>
+      </div>
+      <div class="question-text" id="q-text">Chargement...</div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback">
+        <span id="feedback-icon" style="flex-shrink:0;font-size:16px"></span>
+        <span id="feedback-text"></span>
+      </div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">
+      <span id="next-label">Question suivante</span> →
+    </button>
+  </div>
+
+  <div class="score-screen" id="score-screen">
+    <div class="score-emoji" id="score-emoji">🎉</div>
+    <div class="score-title" id="score-title">Excellent !</div>
+    <div class="score-num" id="score-num">5/5</div>
+    <div class="score-sub" id="score-sub">Reviens demain pour un nouveau quiz !</div>
+    <div class="ad-banner" style="margin-bottom:1.5rem">
+      <div class="ad-label">Publicité</div>
+      <div class="ad-content" id="ad-result-text">Votre annonce ici — Google AdSense</div>
+    </div>
+    <div class="score-actions">
+      <button class="share-btn" onclick="shareScore()">🔗 <span id="share-label">Partager</span></button>
+      <button class="restart-btn" onclick="restartQuiz()">↺ <span id="restart-label">Rejouer</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Copié dans le presse-papier !</div>
+
+<script>
+const data = {
+  fr: {
+    streakSuffix:"jours de suite", streakLabel:"Continue comme ça !",
+    progressOf:"sur", nextBtn:"Question suivante", finishBtn:"Voir mes résultats",
+    shareLabel:"Partager", restartLabel:"Rejouer",
+    adText:"Votre annonce ici — Google AdSense",
+    scoreTitle:["Parfait !","Excellent !","Pas mal !","Continue d'apprendre !"],
+    scoreSub:"Reviens demain pour un nouveau quiz ! 🔥",
+    difficulties:["Facile","Moyen","Difficile"],
+    shareText:(s,t)=>`J'ai fait ${s}/${t} sur QuizDaily ! 🎯 Essaie toi aussi → ${location.href}`,
+    questions:[
+      {category:"Science",difficulty:1,q:"Quelle est la formule chimique de l'eau ?",options:["H2O","CO2","O2","NaCl"],answer:0,explanation:"L'eau est composée de 2 atomes d'hydrogène (H) et 1 atome d'oxygène (O)."},
+      {category:"Géographie",difficulty:0,q:"Quelle est la capitale du Canada ?",options:["Toronto","Vancouver","Ottawa","Montréal"],answer:2,explanation:"Ottawa est la capitale fédérale du Canada depuis 1857."},
+      {category:"Histoire",difficulty:1,q:"En quelle année a eu lieu la Révolution française ?",options:["1776","1789","1804","1815"],answer:1,explanation:"La Révolution française a débuté en 1789 avec la prise de la Bastille le 14 juillet."},
+      {category:"Culture générale",difficulty:1,q:"Combien de cordes a une guitare standard ?",options:["4","5","6","8"],answer:2,explanation:"Une guitare standard possède 6 cordes accordées Mi, La, Ré, Sol, Si, Mi."},
+      {category:"Sport",difficulty:0,q:"Dans quel sport utilise-t-on une rondelle ?",options:["Football","Hockey sur glace","Tennis","Basketball"],answer:1,explanation:"La rondelle est utilisée au hockey sur glace — le sport national du Canada !"},
+      {category:"Science",difficulty:2,q:"Combien d'os compte le corps humain adulte ?",options:["106","206","306","406"],answer:1,explanation:"Le corps humain adulte compte 206 os. Un bébé en a environ 270, certains fusionnent en grandissant."},
+      {category:"Géographie",difficulty:1,q:"Quel est le plus grand océan du monde ?",options:["Atlantique","Indien","Arctique","Pacifique"],answer:3,explanation:"L'océan Pacifique est le plus grand et le plus profond, couvrant plus de 165 millions de km²."},
+      {category:"Histoire",difficulty:1,q:"Qui a peint la Joconde ?",options:["Michel-Ange","Raphaël","Léonard de Vinci","Botticelli"],answer:2,explanation:"La Joconde a été peinte par Léonard de Vinci entre 1503 et 1519."},
+      {category:"Sport",difficulty:0,q:"Combien de joueurs sur le terrain au soccer ?",options:["9","10","11","12"],answer:2,explanation:"Chaque équipe de soccer aligne 11 joueurs sur le terrain, dont un gardien."},
+      {category:"Science",difficulty:0,q:"Quelle planète est la plus proche du Soleil ?",options:["Vénus","Terre","Mars","Mercure"],answer:3,explanation:"Mercure est la planète la plus proche du Soleil, à environ 57,9 millions de km."}
+    ]
+  },
+  en: {
+    streakSuffix:"day streak", streakLabel:"Keep it up!",
+    progressOf:"of", nextBtn:"Next question", finishBtn:"See my results",
+    shareLabel:"Share", restartLabel:"Play again",
+    adText:"Your ad here — Google AdSense",
+    scoreTitle:["Perfect!","Excellent!","Not bad!","Keep learning!"],
+    scoreSub:"Come back tomorrow for a new quiz! 🔥",
+    difficulties:["Easy","Medium","Hard"],
+    shareText:(s,t)=>`I scored ${s}/${t} on QuizDaily! 🎯 Try it too → ${location.href}`,
+    questions:[
+      {category:"Science",difficulty:0,q:"What planet is known as the Red Planet?",options:["Venus","Mars","Jupiter","Saturn"],answer:1,explanation:"Mars gets its red color from iron oxide (rust) on its surface."},
+      {category:"Geography",difficulty:0,q:"What is the largest country by area?",options:["USA","China","Russia","Canada"],answer:2,explanation:"Russia is the largest country with about 17.1 million km²."},
+      {category:"History",difficulty:1,q:"In which year did World War II end?",options:["1943","1944","1945","1946"],answer:2,explanation:"World War II ended in 1945: Germany in May, Japan in September."},
+      {category:"Pop culture",difficulty:0,q:"How many strings does a standard guitar have?",options:["4","5","6","8"],answer:2,explanation:"A standard guitar has 6 strings tuned E, A, D, G, B, E."},
+      {category:"Sports",difficulty:0,q:"In which sport is a puck used?",options:["Football","Ice hockey","Tennis","Basketball"],answer:1,explanation:"The puck is used in ice hockey — Canada's national winter sport!"},
+      {category:"Science",difficulty:1,q:"How many bones are in the adult human body?",options:["106","206","306","406"],answer:1,explanation:"Adults have 206 bones. Babies start with ~270, which fuse over time."},
+      {category:"Geography",difficulty:0,q:"What is the largest ocean in the world?",options:["Atlantic","Indian","Arctic","Pacific"],answer:3,explanation:"The Pacific Ocean covers over 165 million km², the largest on Earth."},
+      {category:"History",difficulty:1,q:"Who painted the Mona Lisa?",options:["Michelangelo","Raphael","Leonardo da Vinci","Botticelli"],answer:2,explanation:"The Mona Lisa was painted by Leonardo da Vinci between 1503 and 1519."},
+      {category:"Sports",difficulty:0,q:"How many players on a soccer team on the field?",options:["9","10","11","12"],answer:2,explanation:"Each soccer team fields 11 players, including the goalkeeper."},
+      {category:"Science",difficulty:0,q:"Which planet is closest to the Sun?",options:["Venus","Earth","Mars","Mercury"],answer:3,explanation:"Mercury is the closest planet to the Sun, at ~57.9 million km."}
+    ]
+  }
+};
+
+let lang='fr', current=0, score=0, answered=false, sessionQ=[];
+
+function shuffle(a){return a.slice().sort(()=>Math.random()-0.5);}
+function getQ(){return shuffle(data[lang].questions).slice(0,5);}
+
+function setLang(l){
+  lang=l;
+  document.getElementById('btn-fr').className='lang-btn'+(l==='fr'?' active':'');
+  document.getElementById('btn-en').className='lang-btn'+(l==='en'?' active':'');
+  restartQuiz();
+}
+
+function restartQuiz(){
+  current=0; score=0; answered=false;
+  sessionQ=getQ();
+  document.getElementById('score-screen').className='score-screen';
+  document.getElementById('question-main').style.display='block';
+  updateMeta(); renderQuestion();
+}
+
+function updateMeta(){
+  const d=data[lang];
+  document.getElementById('streak-count').textContent=`3 ${d.streakSuffix}`;
+  document.getElementById('streak-label').textContent=d.streakLabel;
+  document.getElementById('ad-text').textContent=d.adText;
+  document.getElementById('ad-result-text').textContent=d.adText;
+}
+
+function renderQuestion(){
+  const d=data[lang], q=sessionQ[current], total=sessionQ.length;
+  answered=false;
+  document.getElementById('q-category').textContent=q.category;
+  document.getElementById('q-difficulty').textContent=d.difficulties[q.difficulty];
+  document.getElementById('q-text').textContent=q.q;
+  const pct=Math.round((current/total)*100);
+  document.getElementById('progress-label').textContent=`Question ${current+1} ${d.progressOf} ${total}`;
+  document.getElementById('progress-pct').textContent=pct+'%';
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('total-score').textContent=score;
+  document.getElementById('next-btn').className='next-btn';
+  document.getElementById('next-label').textContent=current===total-1?d.finishBtn:d.nextBtn;
+  document.getElementById('feedback').className='feedback';
+  const opts=document.getElementById('options');
+  opts.innerHTML='';
+  ['A','B','C','D'].forEach((letter,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="option-letter">${letter}</span>${q.options[i]}`;
+    btn.onclick=()=>selectAnswer(i);
+    opts.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx){
+  if(answered)return;
+  answered=true;
+  const q=sessionQ[current];
+  const isCorrect=idx===q.answer;
+  document.querySelectorAll('.option-btn').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===q.answer) b.className='option-btn correct';
+    else if(i===idx) b.className='option-btn wrong';
+  });
+  if(isCorrect) score++;
+  document.getElementById('total-score').textContent=score;
+  const fb=document.getElementById('feedback');
+  fb.className='feedback show '+(isCorrect?'correct-fb':'wrong-fb');
+  document.getElementById('feedback-icon').textContent=isCorrect?'✓':'✗';
+  document.getElementById('feedback-text').textContent=q.explanation;
+  document.getElementById('next-btn').className='next-btn show';
+}
+
+function nextQuestion(){
+  current++;
+  if(current>=sessionQ.length) showScore();
+  else renderQuestion();
+}
+
+function showScore(){
+  const d=data[lang], total=sessionQ.length;
+  const pct=Math.round((score/total)*100);
+  const level=pct===100?0:pct>=60?1:pct>=40?2:3;
+  document.getElementById('question-main').style.display='none';
+  document.getElementById('score-screen').className='score-screen show';
+  document.getElementById('score-emoji').textContent=['🏆','🎉','👍','📚'][level];
+  document.getElementById('score-title').textContent=d.scoreTitle[level];
+  document.getElementById('score-num').textContent=`${score}/${total}`;
+  document.getElementById('score-sub').textContent=d.scoreSub;
+  document.getElementById('share-label').textContent=d.shareLabel;
+  document.getElementById('restart-label').textContent=d.restartLabel;
+  document.getElementById('progress-fill').style.width='100%';
+  document.getElementById('progress-pct').textContent='100%';
+}
+
+function shareScore(){
+  const txt=data[lang].shareText(score,sessionQ.length);
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(showToast);}
+  else showToast();
+}
+
+function showToast(){
+  const t=document.getElementById('toast');
+  t.className='toast show';
+  setTimeout(()=>t.className='toast',2500);
+}
+
+sessionQ=getQ(); updateMeta(); renderQuestion();
+</script>
+</body>
+</html>
